@@ -176,6 +176,20 @@ describe('browser error payload (WIRE_SPEC v2 service + route)', () => {
     expect(payload?.route).not.toContain('7');
   });
 
+  it('keeps the full stack with :line:col so a source map can resolve it', () => {
+    // R2-5: the monitor symbolicates from the frame text, so the column must
+    // survive capture untouched. A trimmed or re-formatted stack is a frame the
+    // map can never resolve.
+    const stack =
+      'TypeError: boom\n    at pay (/assets/app.js:10:5)\n    at checkout (/assets/app.js:40:2)';
+    const payload = errorPayload(
+      {},
+      { message: 'boom', stack, environment: 'production', release: 'v1.2.3' }
+    );
+    expect(payload?.stack).toBe(stack);
+    expect(payload?.release).toBe('v1.2.3');
+  });
+
   it('defaults the service to the origin label', () => {
     const payload = errorPayload({}, { message: 'boom', location: { origin: 'https://wire.example.com', pathname: '/' } });
     expect(payload?.service).toBe('wire.example.com');
